@@ -75,8 +75,7 @@ main {
     flex-direction: column;
     gap: 14px;
     width: 100%;
-    /* allow board to grow for longer words instead of capping at 360px */
-    max-width: none;
+    max-width: 360px;
     margin: 0 auto;
     padding: 12px;
     box-sizing: border-box;
@@ -85,8 +84,7 @@ main {
 
 .board-row {
     display: grid;
-    /* allow the JS to override number of columns via inline style or CSS variable */
-    grid-template-columns: repeat(var(--cols,5), minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 14px;
 }
 /* Individual tile */
@@ -210,27 +208,6 @@ main {
 	color: #ffdede;
 }
 
-/* Disclaimer fixed at bottom */
-.disclaimer {
-	position: fixed;
-	left: 50%;
-	transform: translateX(-50%);
-	bottom: 12px;
-	max-width: 420px;
-	padding: 6px 10px;
-	box-sizing: border-box;
-	background: rgba(0,0,0,0.35);
-	color: #ffdede;
-	font-size: 11px;
-	text-align: center;
-	border-radius: 6px;
-	box-shadow: 0 2px 0 rgba(0,0,0,0.3);
-	z-index: 40;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
 /* Small corner icon */
 .corner-icon {
 	position: fixed;
@@ -253,10 +230,4 @@ main {
 @media (max-width: 320px) {
 	.cell { font-size: 18px; }
 }
-
-/* allow horizontal scrolling when the board becomes very wide */
-.grid {
-    overflow-x: auto;
-}
-
 

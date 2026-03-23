@@ -63,30 +63,23 @@ const WORD_BANK = [
   'EPOXY','EQUIP','ETHER','EVOKE','EXCEL','FABLE','FERAL','FLOCK','FLUTE','FORAY',
   'GAMMA','GAMUT','GAUZE','GLADE','GLOAT','GROVE','HAVEN','HEDGE','HEAPY','HUMUS',
   'IDYLL','IMBUE','INLET','IVORY','JAUNT','JELLO','JINXY','JOUST','KAYAK','KIOSK'
+  ,'TRAIN','TRAIT','TREND','TRIAL','TRICK','TRIM','TRUCK','TRULY','TRUST',
+  'TRUNK','TUNER','TWICE','TWIST','UNDER','USAGE','URBAN','USHER','VAGUE','VAULT',
+  'VENUE','VERSE','VOCAL','VOGUE','VOTER','VOUCH','VOWEL','WAGER','WASTE','WATCH',
+  'WATER','WEARY','WEIGH','WHEEL','WHERE','WHICH','WHILE','WHITE','WHOLE','WIELD',
+  'WINGS','WISER','WITCH','WORTH','WOULD','WRIST','WRITE','WRONG','XENON','XERIC',
+  'YARDS','YEARN','YEAST','YOUNG','YOUTH','ZAPPY','ZEBRA','ZESTY','ZONAL'
+ ,'ABATE','ACORN','ADORE','AGLOW','ALGAE','AMPLE','ARENA','ARGUE','AROMA',
+  'ASSET','ATLAS','AUDIO','AVOID','AWAKE','AXIOM','BASIC','BLAZE','BLOOM','BRASH',
+  'BRIDE','BROOK','BUDGE','CABAL','CABLE','CAIRN','CANAL','CARNY','CHUTE','CIRCA',
+  'CLASP','CLEAT','CLOVE','COLON','COSMO','COVEN','COWER','DEFER','DEITY','DEMUR',
+  'DENSE','DINGO','DODGE','DROLL','DRUID','DWARF','EPOCH','EPOXY','EQUIP','ETHER',
+  'EVOKE','EXCEL','FABLE','FANCY','FERAL','FLOCK','FLUTE','FORAY','GAMMA','GAMUT',
+  'GAUZE','GLADE','GLOAT','GROVE','HAVEN','HEDGE','HEAPY','HUMUS','IDYLL','IMBUE',
+  'INLET','IVORY','JAUNT','JELLO','JINXY','JOUST','KAYAK','KIOSK','KNOCK'
 ];
 
-const DEFAULT_WORD_LENGTH = 5;
-const DEFAULT_MAX_ATTEMPTS = 6;
-// The game always uses the base 5‑letter word bank. All multi‑mode/difficulty
-// code has been removed to keep the experience simple and predictable.
-
-// Convenience helper used elsewhere; previously we looked up from WORD_BANKS
-// but now we just reference WORD_BANK directly when needed.
-function getWordBank() {
-  return WORD_BANK;
-}
-_startNewGame()
-  this._createBoard();
-  this.currentRow=0;
-  this.currentGuess='';
-  this.finished=false;
-  this._clearBoard();
-  this._clearKeyboard();
-  this.wordBank = WORD_BANK[this.wordLength] || [];
-  this.target = randomItem(this.wordBank);
-  this._saveGame();
-  this._showMessage('');
-// Utility functions -------------------------------------------------------
+// Utility helpers --------------------------------------------------------
 function randomItem(array) {
   return array[Math.floor(Math.random() * array.length)];
 }
@@ -256,174 +249,93 @@ class WordleGame {
       this.stats.currentStreak++;
       this.stats.maxStreak = Math.max(this.stats.maxStreak, this.stats.currentStreak);
     } else {
-      this.stats.currentStreak = 0;
+        let feedback = "";
+        for (let i = 0; i < guess.length; i++) {
+            if (guess[i] === targetWord[i]) {
+                feedback += "🟩"; // Correct letter and position
+            } else if (targetWord.includes(guess[i])) {
+                feedback += "🟨"; // Correct letter but wrong position
+            } else {            feedback += "⬜"; // Incorrect letter        }     }
+        alert(`Attempt ${attempts}: ${feedback}`);
     }
-    this._saveStats();
-    this._updateStatsDisplay();
-  
-// Handles physical keyboard input; maps Enter/Backspace to submit/delete and letters to add.
-  _onPhysicalKey(e) 
-    if (this.finished) return;
-    if (e.key === 'Enter') {
-      this._submitGuess();
-      e.preventDefault();
-      return;
-    }
-    if (e.key === 'Backspace') {
-      this._deleteLetter();
-      e.preventDefault();
-      return;
-    }
-    const ch = e.key.toUpperCase();
-    if (/^[A-Z]$/.test(ch)) {
-      this._addLetter(ch);
-      e.preventDefault();
-    }
-  
-// Handles on-screen keyboard clicks; maps them to the same actions as physical keys.
-  _onScreenKey(letter) 
-    if (this.finished) return;
-    if (letter === 'Enter') return this._submitGuess();
-    if (letter === '⌫') return this._deleteLetter();
-    this._addLetter(letter);
-  
-// Adds a letter to the current guess and updates the corresponding cell on the board.
-  _addLetter(letter) 
-    if (this.currentGuess.length >= this.wordLength) return;
-    this.currentGuess += letter;
-    if (this.cells[this.currentRow][this.currentGuess.length - 1]) this.cells[this.currentRow][this.currentGuess.length - 1].textContent = letter;
-  
-// Deletes the last letter from the current guess and updates the corresponding cell on the board.
-  _deleteLetter() 
-    if (this.currentGuess.length === 0) return;
-    const idx = this.currentGuess.length - 1;
-    this.currentGuess = this.currentGuess.slice(0, idx);
-    const cell = this.cells[this.currentRow][idx];
-    if (this.cells[this.currentRow][this.currentGuess.length - 1]) this.cells[this.currentRow][this.currentGuess.length - 1].textContent = '';
-  
-// Validates and submits the current guess, then updates the board, keyboard, and game state accordingly.
-  _submitGuess() 
-    if (this.currentGuess.length !== this.wordLength) {
-      this._showMessage('Not enough letters');
-      return;
-    }
-    if (!this.wordBank.includes(this.currentGuess)) {
-      this._showMessage('Word not in list');
-      return;
-    }
-    this._renderRow(this.currentRow, this.currentGuess, this._evaluateGuess(this.currentGuess));
-    this._updateKeyboardColors(this.currentGuess, this._evaluateGuess(this.currentGuess));
-    const win = (this._evaluateGuess(this.currentGuess)).every(r => r === 'correct');
-    if (win) {
-      this._showMessage('You win!');
-      this.finished = true;
-      this._updateStats(true);
-    } else {
-      this.currentRow++;
-      if (this.currentRow >= this.maxAttempts) {
-        this._showMessage(`Game over, answer was ${this.target}`);
-        this.finished = true;
-        this._updateStats(false);
-      } else {
-        this._showMessage('');
-      }
-    }
-    this.currentGuess = '';
-    this._saveGame();
-  
-// Evaluates a guess against the target word and returns an array of 'correct'/'present'/'absent' for each letter.
-  _evaluateGuess(guess) 
-    const result = Array(this.wordLength).fill('absent');
-    const tgt = this.target;
-    const counts = {};
-    for (let i = 0; i < this.wordLength; i++) {
-      if (guess[i] !== tgt[i]) {
-        counts[tgt[i]] = (counts[tgt[i]] || 0) + 1;
-      }
-    }
-    for (let i = 0; i < this.wordLength; i++) {
-      if (guess[i] === tgt[i]) (this._evaluateGuess(this.currentGuess))[i] = 'correct';
-    }
-    for (let i = 0; i < this.wordLength; i++) {
-      if ((this._evaluateGuess(this.currentGuess))[i] !== 'correct') {
-        const ch = guess[i];
-        if (counts[ch] > 0) {
-          (this._evaluateGuess(this.currentGuess))[i] = 'present';
-          counts[ch]--;
+    guessInput.value = "";
+}
+
+function resetGame() {
+    attempts = 0;
+    // Optionally, you can select a new target word here
+    // targetWord = wordList[Math.floor(Math.random() * wordList.length)];
+}  
+    const guessInput = document.getElementById("guess");
+    guessInput.addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            checkGuess();
         }
-      }
-    }
-    return this._evaluateGuess(this.currentGuess);
-  
-
-  _renderRow(row, guess, this._evaluateGuess(this.currentGuess)) 
-    for (let i = 0; i < this.wordLength; i++) {
-      const cell = this.cells[row][i];
-      cell.textContent = guess[i];
-      cell.classList.remove('correct', 'present', 'absent');
-      cell.classList.add((this._evaluateGuess(this.currentGuess))[i]);
-    }
-  
-
-  _updateKeyboardColors(guess, this._evaluateGuess(this.currentGuess)) 
-    for (let i = 0; i < this.wordLength; i++) {
-      const ch = guess[i];
-      const status = (this._evaluateGuess(this.currentGuess))[i];
-      const btn = this.keyButtons[ch];
-      if (!btn) continue;
-      const prev = btn.dataset.status;
-      if (prev === 'correct') continue;
-      if (prev === 'present' && status === 'absent') continue;
-      btn.dataset.status = status;
-      btn.classList.remove('correct','present','absent');
-      btn.classList.add(status);
-    }
-  
-
-  _clearBoard() 
-    for (let r = 0; r < this.maxAttempts; r++) {
-      for (let c = 0; c < this.wordLength; c++) {
-        const cell = this.cells[r][c];
-        cell.textContent = '';
-        cell.classList.remove('correct','present','absent');
-      }
-    }
-  
-
-  _clearKeyboard() 
-    Object.values(this.keyButtons).forEach(btn => {
-      btn.dataset.status = '';
-      btn.classList.remove('correct','present','absent');
     });
-  
-
-  _showMessage(msg) 
-    this.messageEl.textContent = msg;
-  
-
-  _updateStatsDisplay() 
-    if (!this.statsEl) return;
-    this.statsEl.textContent = `Played: ${this.stats.played}  Wins: ${this.stats.wins}  Streak: ${this.stats.currentStreak}`;
-  
-
-
-// Bootstrap ----------------------------------------------------------------
-
-document.addEventListener('DOMContentLoaded', () => {
-  const game = new WordleGame({
-    boardEl: document.getElementById('board'),
-    keyboardEl: document.getElementById('keyboard'),
-    messageEl: document.getElementById('feedback'),
-    statsEl: document.getElementById('stats')
-  });
-  game.init();
-
-
-  const restartBtn = document.getElementById('restart');
-  if (restartBtn) {
-    restartBtn.addEventListener('click', () => {
-      game._startNewGame();
-      restartBtn.blur();
-    });
-  }
+    }
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
+});
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
+});
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
+});
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
+});
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
+});
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
+});
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
+});
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
+});
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
+});
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
+});
+{const guessInput = document.getElementById("guess");
+guessInput.addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+        checkGuess();
+    }
 });
